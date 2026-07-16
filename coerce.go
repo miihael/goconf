@@ -34,6 +34,62 @@ func coerceInt64(v interface{}) (int64, error) {
 	return 0, fmt.Errorf("invalid int64 value type %T", v)
 }
 
+func coerceUint64(v interface{}) (uint64, error) {
+	switch v := v.(type) {
+	case string:
+		return strconv.ParseUint(v, 10, 64)
+	case int:
+		if v < 0 {
+			break
+		}
+		return uint64(v), nil
+	case int8:
+		if v < 0 {
+			break
+		}
+		return uint64(v), nil
+	case int16:
+		if v < 0 {
+			break
+		}
+		return uint64(v), nil
+	case int32:
+		if v < 0 {
+			break
+		}
+		return uint64(v), nil
+	case int64:
+		if v < 0 {
+			break
+		}
+		return uint64(v), nil
+	case uint:
+		return uint64(v), nil
+	case uint8:
+		return uint64(v), nil
+	case uint16:
+		return uint64(v), nil
+	case uint32:
+		return uint64(v), nil
+	case uint64:
+		return v, nil
+	case uintptr:
+		return uint64(v), nil
+	}
+	return 0, fmt.Errorf("invalid uint64 value type %T", v)
+}
+
+func coerceUint(v interface{}, bits int) (uint64, error) {
+	u, err := coerceUint64(v)
+	if err != nil {
+		return 0, err
+	}
+	if bits < 64 && u > uint64(1)<<uint(bits)-1 {
+		return 0, fmt.Errorf("uint%d value %d out of range", bits, u)
+	}
+	return u, nil
+}
+
 func coerceFloat64(v interface{}) (float64, error) {
 	switch v.(type) {
 	case string:
@@ -187,13 +243,31 @@ func _coerce(v interface{}, opt interface{}, arg string, fs *flag.FlagSet, name 
 			fs.Int(name, int(i), "")
 		}
 		return int16(i), nil
-	case uint16:
-		i, err := coerceInt64(v)
+	case uint:
+		i, err := coerceUint(v, strconv.IntSize)
 		if err != nil {
 			return nil, err
 		}
 		if fs != nil {
 			fs.Uint(name, uint(i), "")
+		}
+		return uint(i), nil
+	case uint8:
+		i, err := coerceUint(v, 8)
+		if err != nil {
+			return nil, err
+		}
+		if fs != nil {
+			fs.Uint64(name, i, "")
+		}
+		return uint8(i), nil
+	case uint16:
+		i, err := coerceUint(v, 16)
+		if err != nil {
+			return nil, err
+		}
+		if fs != nil {
+			fs.Uint64(name, i, "")
 		}
 		return uint16(i), nil
 	case int32:
@@ -206,12 +280,12 @@ func _coerce(v interface{}, opt interface{}, arg string, fs *flag.FlagSet, name 
 		}
 		return int32(i), nil
 	case uint32:
-		i, err := coerceInt64(v)
+		i, err := coerceUint(v, 32)
 		if err != nil {
 			return nil, err
 		}
 		if fs != nil {
-			fs.Uint(name, uint(i), "")
+			fs.Uint64(name, i, "")
 		}
 		return uint32(i), nil
 	case int64:
@@ -224,7 +298,7 @@ func _coerce(v interface{}, opt interface{}, arg string, fs *flag.FlagSet, name 
 		}
 		return i, nil
 	case uint64:
-		i, err := coerceInt64(v)
+		i, err := coerceUint(v, 64)
 		if err != nil {
 			return nil, err
 		}
@@ -232,6 +306,15 @@ func _coerce(v interface{}, opt interface{}, arg string, fs *flag.FlagSet, name 
 			fs.Uint64(name, uint64(i), "")
 		}
 		return uint64(i), nil
+	case uintptr:
+		i, err := coerceUint(v, strconv.IntSize)
+		if err != nil {
+			return nil, err
+		}
+		if fs != nil {
+			fs.Uint(name, uint(i), "")
+		}
+		return uintptr(i), nil
 	case float64:
 		i, err := coerceFloat64(v)
 		if err != nil {
